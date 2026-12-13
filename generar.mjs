@@ -208,7 +208,7 @@ const RESTAURANTE = {
     /* portada */ sc({ laptop: P([2.0, -0.95, -0.6], [0.32, -0.42, 0], 1.62, 'web_inicio'), a: P([3.15, -0.35, 1.0], [0.06, -0.38, 0.05], 1.4, 'movil_mesas'), b: 'null' }),
     /* así funciona: maqueta mesa → celular → laptop con flujo */
     sc({ mesa: P([1.35, -1.38, 0.4], [0.62, -0.3, 0], 0.62), a: P([2.15, -0.05, 0.9], [0.05, -0.3, 0.04], 0.95, 'movil_cuenta_cliente'), laptop: P([3.25, -0.75, -1.0], [0.3, -0.55, 0], 0.95, 'web_mesas'), b: 'null',
-      pulse: "'mesa'", flow: '[[1.6, -1.45, 0.9], [1.75, -0.6, 1.1], [2.15, 0.75, 1.0], [2.8, 0.3, 0.0], [3.15, -0.2, -0.9]]' }),
+      pulse: "'mesa'", flow: '[[1.6, -1.45, 0.9], [1.9, -1.15, 0.9], [2.15, -0.35, 0.2], [2.35, 0.55, 0.1], [2.85, 0.35, -0.4], [3.15, -0.2, -0.9]]' }),
     /* paso 1: el celular toca la etiqueta */
     sc({ mesa: P([2.0, -1.0, -0.4], [0.72, -0.3, 0], 0.82), a: P([2.85, 0.4, 1.0], [0.04, -0.4, 0.05], 0.98, 'bloqueo'), laptop: 'null', b: 'null',
       act: "{ dev: 'a', on: 'mesa', idle: 'bloqueo', done: 'movil_cuenta_cliente', lift: 0.12, period: 6.5 }" }),
