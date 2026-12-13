@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 2 80 109">
+  <defs><mask id="m"><rect x="0" y="0" width="100" height="120" fill="#fff"/>
+    <path d="M21.5 70V25L29 13L36.5 25V70Q36.5 76 29 76Q21.5 76 21.5 70Z M42.5 70V25L50 13L57.5 25V70Q57.5 76 50 76Q42.5 76 42.5 70Z M63.5 70V25L71 13L78.5 25V70Q78.5 76 71 76Q63.5 76 63.5 70Z" fill="#000"/>
+    <rect x="22" y="80" width="14" height="6.5" rx="3.25" fill="#000"/><rect x="43" y="80" width="14" height="6.5" rx="3.25" fill="#000"/><rect x="64" y="80" width="14" height="6.5" rx="3.25" fill="#000"/>
+  </mask></defs>
+  <rect x="12" y="4" width="76" height="88" rx="11" fill="#fff" mask="url(#m)"/>
+  <rect x="12" y="100" width="76" height="9" rx="4.5" fill="#fff"/>
+</svg>

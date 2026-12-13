@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comandabit · Punto de venta para restaurantes</title>
+<meta name="claude:search" content="Presentación de ventas de Comandabit, un sistema de punto de venta a la medida para restaurantes con mesas. Primero explica el flujo (el cliente acerca su celular a la etiqueta NFC de la mesa, ve su cuenta, el mesero pide desde su celular, se cobra y el dueño administra desde la laptop) y luego todas las funciones. Mesa, teléfonos y laptop en 3D sobre fondo grafito y cobre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* ==========================================================================
+   PLANTILLA · Presentación con equipos 3D (Three.js r128)
+   Escenario 16:9 fijo y escalado como una proyección: texto a la izquierda,
+   teléfonos y laptop 3D a la derecha que cambian de pose en cada diapositiva.
+   Para cambiar la identidad visual basta con editar los tokens de :root
+   (los colores de las luces y del cuerpo de los equipos también salen de aquí).
+   ========================================================================== */
+:root {
+  --stage: #12100E;          /* fondo profundo */
+  --stage-2: #221E1A;        /* fondo, parte alta del degradado */
+  --ink: #F4F1EC;            /* texto principal */
+  --ink-soft: #BDB3A7;       /* texto secundario */
+  --accent: #6E4C2C;         /* color de marca */
+  --accent-glow: #A3784C;    /* versión luminosa del color de marca */
+  --accent-soft: #E2B27F;    /* acentos de texto (eyebrow, <em>) */
+  --line: rgba(244, 241, 236, .13);
+  --device-body: #2b2825;    /* carcasa de los equipos 3D */
+  --light-rim: #c99a6a;      /* luz de contorno 3D */
+  --light-fill: #f1d9bd;     /* luz de relleno 3D */
+  --f-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: #12100E; color: var(--ink); font-family: var(--f-body); overflow: hidden; display: grid; place-items: center; }
+#stage {
+  position: relative; width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; max-width: 100%;
+  container-type: size; overflow: hidden;
+  background:
+    radial-gradient(60% 70% at 72% 55%, color-mix(in srgb, var(--accent-glow) 30%, transparent), transparent 70%),
+    radial-gradient(40% 50% at 10% 0%, color-mix(in srgb, var(--accent) 25%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--stage-2), var(--stage) 55%);
+}
+#stage::after { /* rejilla tenue, como el piso de un escenario */
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 6cqw 6cqw; mask-image: linear-gradient(to top, rgba(0,0,0,.9), transparent 45%);
+}
+canvas#gl { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+.slide { position: absolute; inset: 0; z-index: 2; pointer-events: none; padding: 7cqh 0 0 5.5cqw;
+  opacity: 0; transform: translateX(-2cqw); transition: opacity .55s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.slide.active { opacity: 1; transform: none; pointer-events: auto; }
+.col { width: 40cqw; display: grid; gap: 2.4cqh; }
+.eyebrow { font: 600 1.2cqw/1.2 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--accent-soft); margin: 0; }
+h1, h2 { font-family: var(--f-display); margin: 0; font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; line-height: 1.02; text-wrap: balance; }
+h1 { font-size: 5.6cqw; }
+h2 { font-size: 3.9cqw; }
+h1 em, h2 em { font-style: normal; color: var(--accent-soft); }
+.lead { font-size: 1.7cqw; line-height: 1.5; color: var(--ink-soft); margin: 0; max-width: 38cqw; }
+ul.points { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5cqh; }
+ul.points li { font-size: 1.6cqw; line-height: 1.42; padding-left: 2.2cqw; position: relative; }
+ul.points li::before { content: ""; position: absolute; left: 0; top: .62em; width: 1.1cqw; height: .22cqw; background: var(--accent-glow); border-radius: 2px; }
+ul.points b { color: var(--ink); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: .7cqw; }
+.chip { font: 500 1.2cqw/1 var(--f-body); padding: .75cqh .9cqw; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-soft); background: rgba(255,255,255,.03); }
+.chip i { display: inline-block; width: .7cqw; height: .7cqw; border-radius: 50%; margin-right: .5cqw; vertical-align: middle; }
+.logo { height: 9cqh; width: auto; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.8cqh; counter-reset: paso; }
+.steps li { counter-increment: paso; display: grid; grid-template-columns: 4.2cqw 1fr; gap: 1.2cqw; align-items: start; font-size: 1.6cqw; line-height: 1.4; }
+.steps li::before { content: counter(paso); font: 800 2.6cqw/1 var(--f-display); font-stretch: 120%; color: var(--accent-soft); }
+.steps b { display: block; font-weight: 600; }
+.steps span { color: var(--ink-soft); }
+.credits { font-size: 1.15cqw; color: var(--ink-soft); line-height: 1.5; margin: 0; }
+.credits b { color: var(--ink); }
+.big-number { display: grid; gap: .6cqh; padding: 2.2cqh 1.6cqw; border-radius: 1.2cqw; border: 1px solid color-mix(in srgb, var(--accent-soft) 35%, transparent);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 45%, transparent), color-mix(in srgb, var(--accent) 12%, transparent)); }
+.big-number .lbl { font: 600 1.15cqw/1.2 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-soft); }
+.big-number .num { font: 800 5.4cqw/1 var(--f-display); font-stretch: 112%; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.big-number p { margin: 0; font-size: 1.45cqw; line-height: 1.4; color: var(--ink-soft); }
+/* Diapositiva 0: solo logo, sin equipos; al avanzar, los equipos entran a escena */
+.slide.intro { padding: 0; display: grid; place-content: center; justify-items: center; gap: 5cqh; text-align: center; }
+.intro .logo { height: 24cqh; opacity: 0; transform: scale(.94); transition: opacity 1.1s ease .15s, transform 1.4s cubic-bezier(.2,.7,.2,1) .15s; }
+.intro .eyebrow { font-size: 2.1cqw; letter-spacing: .28em; opacity: 0; transition: opacity 1s ease .8s; }
+.intro .hint { position: absolute; left: 0; right: 0; bottom: 11cqh; opacity: 0; transition: opacity 1s ease 1.6s; }
+.slide.intro.active .logo { opacity: 1; transform: none; }
+.slide.intro.active .eyebrow, .slide.intro.active .hint { opacity: 1; }
+.slide.intro.active ~ .hud .dots, .slide.intro.active ~ .hud .counter { visibility: hidden; }
+/* Controles */
+.hud { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 1.2cqw; padding: 0 2.4cqw 2.6cqh 5.5cqw; }
+.dots { display: flex; gap: .55cqw; flex: 1; flex-wrap: wrap; }
+.dots button { width: 1.6cqw; height: .5cqh; min-height: 3px; border: 0; border-radius: 9px; background: rgba(246,236,238,.18); cursor: pointer; padding: 0; transition: width .3s, background .3s; }
+.dots button.on { width: 3.8cqw; background: var(--accent-soft); }
+.counter { font: 600 1.05cqw/1 var(--f-mono); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.navbtn { width: 3.6cqw; height: 3.6cqw; min-width: 30px; min-height: 30px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.navbtn:hover { background: color-mix(in srgb, var(--accent-soft) 16%, transparent); }
+.navbtn svg { width: 45%; height: 45%; }
+.top-right { position: absolute; z-index: 5; top: 2.4cqh; right: 2.4cqw; display: flex; gap: .8cqw; }
+:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; }
+.hint { font: 500 .95cqw/1 var(--f-mono); color: var(--ink-soft); opacity: .7; margin: 0; }
+.fallback { position: absolute; right: 8cqw; top: 14cqh; height: 70cqh; border-radius: 2cqw; border: .6cqw solid #2A1D22; display: none; }
+.nogl .fallback.show { display: block; }
+
+.lockup { display: flex; align-items: center; gap: 2.2cqw; }
+.intro .lockup .logo { height: 17cqh; }
+.wordmark { font: 800 7.4cqw/1 var(--f-display); font-stretch: 112%; letter-spacing: -.03em; color: var(--ink);
+  opacity: 0; transform: translateX(-1.5cqw); transition: opacity 1.1s ease .35s, transform 1.4s cubic-bezier(.2,.7,.2,1) .35s; }
+.slide.intro.active .wordmark { opacity: 1; transform: none; }
+.tag { display: inline-flex; align-items: center; gap: .6cqw; width: fit-content; font: 600 1.05cqw/1 var(--f-mono); letter-spacing: .12em;
+  text-transform: uppercase; color: var(--accent-soft); padding: .9cqh 1cqw; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent-soft) 40%, transparent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.tag::before { content: ""; width: .6cqw; height: .6cqw; border-radius: 50%; background: var(--accent-soft); box-shadow: 0 0 .8cqw var(--accent-soft); }
+.quote { font: 600 2.1cqw/1.3 var(--f-display); font-stretch: 105%; margin: 0; padding-left: 1.4cqw; border-left: .3cqw solid var(--accent-glow); color: var(--ink); }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1cqw; }
+.trio div { padding: 1.8cqh 1cqw; border-radius: 1cqw; border: 1px solid var(--line); background: rgba(255,255,255,.035); }
+.trio b { display: block; font: 800 2.6cqw/1 var(--f-display); font-stretch: 112%; color: var(--accent-soft); margin-bottom: .8cqh; }
+.trio span { font-size: 1.2cqw; line-height: 1.35; color: var(--ink-soft); }
+.cta { display: inline-flex; align-items: center; gap: .8cqw; width: fit-content; font: 700 1.45cqw/1 var(--f-body); color: var(--stage);
+  background: var(--accent-soft); padding: 1.6cqh 1.6cqw; border-radius: 999px; text-decoration: none; pointer-events: auto; }
+.cta:hover { filter: brightness(1.08); }
+.paso { display: grid; gap: 1cqh; }
+.paso span { font: 600 1.2cqw/1.2 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--accent-soft); }
+.paso i { display: flex; gap: .4cqw; }
+.paso i b { width: 2.4cqw; height: .45cqh; min-height: 3px; border-radius: 9px; background: rgba(255,255,255,.16); }
+.paso i b.on { background: var(--accent-soft); box-shadow: 0 0 .8cqw color-mix(in srgb, var(--accent-soft) 60%, transparent); }
+.ruta { list-style: none; margin: 0; padding: 0; display: grid; gap: 1cqh; counter-reset: r; }
+.ruta li { counter-increment: r; display: grid; grid-template-columns: 2.8cqw 1fr; align-items: center; gap: 1cqw; font-size: 1.4cqw; line-height: 1.3;
+  padding: 1.1cqh 1cqw; border-radius: .9cqw; border: 1px solid var(--line); background: rgba(255,255,255,.035);
+  opacity: 0; transform: translateX(-1.2cqw); transition: opacity .5s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+.slide.active .ruta li { opacity: 1; transform: none; }
+.slide.active .ruta li:nth-child(1) { transition-delay: 0.39s; }
+.slide.active .ruta li:nth-child(2) { transition-delay: 0.53s; }
+.slide.active .ruta li:nth-child(3) { transition-delay: 0.67s; }
+.slide.active .ruta li:nth-child(4) { transition-delay: 0.81s; }
+.slide.active .ruta li:nth-child(5) { transition-delay: 0.95s; }
+.slide.active .ruta li:nth-child(6) { transition-delay: 1.09s; }
+.ruta li::before { content: counter(r); width: 2.5cqw; height: 2.5cqw; border-radius: 50%; display: grid; place-items: center;
+  font: 800 1.25cqw/1 var(--f-display); color: var(--stage); background: var(--accent-soft); }
+.ruta b { font-weight: 600; }
+.ruta span { color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) { .slide { transition: opacity .2s; transform: none; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <!-- ============================ DIAPOSITIVAS ============================
+       Una <section class="slide"> por diapositiva, en orden. Su aria-label
+       da nombre al punto de navegación. La pose de los equipos de cada una
+       está en SCENES (mismo orden).                                       -->
+
+
+  <section class="slide intro" aria-label="Inicio">
+    <div class="lockup"><img class="logo" src="img/logo.svg" alt="Comandabit"><span class="wordmark">Comandabit</span></div>
+    <p class="eyebrow">Punto de venta para restaurantes</p>
+    <p class="hint">Presiona → para comenzar</p>
+  </section>
+
+  <section class="slide" aria-label="Portada">
+    <div class="col" style="padding-top:5cqh">
+      <span class="tag">¿Tu restaurante sigue con comandas en papel?</span>
+      <h1>Tu restaurante, <em>del celular a la caja.</em></h1>
+      <p class="lead">Mesas, pedidos, cuentas y cobro en un solo sistema hecho a la medida de tu negocio. Te mostramos cómo funciona.</p>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Así funciona">
+    <div class="col">
+      <p class="eyebrow">Así funciona, en un minuto</p>
+      <h2>De la mesa a la caja, <em>sin papel.</em></h2>
+      <ol class="ruta"><li><div><b>El cliente acerca su celular</b> <span>a la etiqueta de su mesa.</span></div></li><li><div><b>Ve su cuenta al instante,</b> <span>por persona o toda la mesa.</span></div></li><li><div><b>El mesero toma el pedido</b> <span>desde su propio celular.</span></div></li><li><div><b>Todo se actualiza en vivo</b> <span>y se cobra como prefiera la mesa.</span></div></li><li><div><b>Tú lo controlas</b> <span>desde la laptop.</span></div></li></ol>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Paso 1 · La etiqueta">
+    <div class="col">
+      <div class="paso"><span>Paso 1 de 5 · El cliente</span><i><b class="on"></b><b></b><b></b><b></b><b></b></i></div>
+      <h2>Acerca el celular… <em>y listo.</em></h2>
+      <ul class="points"><li>Cada mesa tiene <b>su etiqueta NFC y su código QR.</b></li><li>Tu cliente <b>sólo acerca su celular</b> y se abre su cuenta.</li><li><b>Sin descargar nada,</b> sin registrarse y sin esperar al mesero.</li></ul>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Paso 2 · Su cuenta">
+    <div class="col">
+      <div class="paso"><span>Paso 2 de 5 · El cliente</span><i><b class="on"></b><b class="on"></b><b></b><b></b><b></b></i></div>
+      <h2>Su cuenta, <em>al instante.</em></h2>
+      <ul class="points"><li><b>¿Cuentas separadas?</b> Cada quien ve lo suyo…</li><li>…o <b>toda la mesa junta,</b> con un toque.</li><li>Se <b>actualiza sola</b> cada vez que llega algo a la mesa.</li></ul>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Paso 3 · El mesero">
+    <div class="col">
+      <div class="paso"><span>Paso 3 de 5 · Tu mesero</span><i><b class="on"></b><b class="on"></b><b class="on"></b><b></b><b></b></i></div>
+      <h2>Tu mesero pide <em>desde su celular.</em></h2>
+      <ul class="points"><li>Ve <b>qué mesas están libres</b> y cuáles ocupadas.</li><li>Toma el pedido <b>por persona,</b> con notas y extras.</li><li>Sin ir y venir a la caja: <b>la comanda no se pierde.</b></li></ul>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Paso 4 · En vivo y cobro">
+    <div class="col">
+      <div class="paso"><span>Paso 4 de 5 · Todo el equipo</span><i><b class="on"></b><b class="on"></b><b class="on"></b><b class="on"></b><b></b></i></div>
+      <h2>Todo en vivo, <em>cobro en segundos.</em></h2>
+      <ul class="points"><li>Lo que pide un mesero <b>lo ven todos al instante:</b> caja, salón y cliente.</li><li>Cobra <b>por persona o todo junto.</b></li><li><b>Efectivo, tarjeta o mixto,</b> con el cambio calculado.</li></ul>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Paso 5 · Tú">
+    <div class="col">
+      <div class="paso"><span>Paso 5 de 5 · Tú, el dueño</span><i><b class="on"></b><b class="on"></b><b class="on"></b><b class="on"></b><b class="on"></b></i></div>
+      <h2>Y tú, todo <em>desde la laptop.</em></h2>
+      <ul class="points"><li><b>Grabas la etiqueta</b> de cada mesa en un minuto.</li><li>Revisas <b>tus ventas</b> del día, la semana o el mes.</li><li>Das de alta a <b>tu personal</b> y cambias tu menú cuando quieras.</li></ul>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Lo que ganas">
+    <div class="col">
+      <span class="tag">Todo lo que incluye</span>
+      <h2>Menos papel. <em>Más mesas atendidas.</em></h2>
+      <ul class="points"><li><b>Comandas que no se pierden:</b> cada pedido llega claro, con sus notas.</li><li><b>Cuentas sin errores:</b> el total lo calcula el sistema.</li><li><b>Clientes que pagan más rápido</b> porque ya vieron su cuenta.</li><li><b>Sabes cuánto vendiste</b> y qué platillo te deja más.</li></ul>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="A tu medida">
+    <div class="col">
+      <p class="eyebrow">La diferencia Comandabit</p>
+      <h2>Ningún Comandabit <em>es igual a otro.</em></h2>
+      <p class="lead">No te vendemos una plantilla: lo configuramos con tu logotipo, tus colores, tu menú y tu forma de trabajar.</p>
+      <div class="chips"><span class="chip"><i style="background:var(--accent-glow)"></i>Tu logotipo</span><span class="chip"><i style="background:var(--accent-glow)"></i>Tus colores</span><span class="chip"><i style="background:var(--accent-glow)"></i>Tu menú</span><span class="chip"><i style="background:var(--accent-glow)"></i>Tus mesas</span><span class="chip"><i style="background:var(--accent-glow)"></i>Tus permisos</span><span class="chip"><i style="background:var(--accent-glow)"></i>Modo claro u oscuro</span></div>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Reportes">
+    <div class="col">
+      <p class="eyebrow">Decisiones con datos</p>
+      <h2>Decide con <em>números reales.</em></h2>
+      <ul class="points"><li><b>Ventas por día, semana y mes,</b> y por forma de pago.</li><li><b>Lo más vendido y las horas pico,</b> para planear compras y turnos.</li><li><b>Desempeño de tu personal</b> y exportación a Excel con un clic.</li></ul>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Control">
+    <div class="col">
+      <p class="eyebrow">Tú tienes el control</p>
+      <h2>Cambia tu menú <em>en un minuto.</em></h2>
+      <ul class="points"><li><b>Platillos, precios y categorías</b> los editas tú, sin llamar a nadie.</li><li><b>Permisos por persona:</b> el mesero ve lo suyo, el administrador ve todo.</li><li><b>Historial completo</b> de cuentas para revisar o reimprimir.</li></ul>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Por qué Comandabit">
+    <div class="col">
+      <p class="eyebrow">Por qué Comandabit</p>
+      <h2>Pensado para <em>crecer contigo.</em></h2>
+      <div class="trio">
+        <div><b>0</b><span>programas que instalar: funciona en la computadora, tablet y celulares que ya tienes.</span></div>
+        <div><b>100%</b><span>a tu medida: tu marca, tu menú, tus reglas.</span></div>
+        <div><b>Tuyos</b><span>tus datos de ventas, menú y clientes siempre te pertenecen.</span></div>
+      </div>
+      <p class="quote">Respaldos, actualizaciones y soporte incluidos. Tú te ocupas de tus clientes; nosotros, del sistema.</p>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Crece">
+    <div class="col">
+      <p class="eyebrow">Servicios adicionales · con costo aparte</p>
+      <h2>Extras <em>opcionales,</em> cuando quieras ir por más.</h2>
+      <ul class="points"><li><b>Tarjeta de lealtad digital:</b> sellos en el celular de tus clientes y una recompensa que los hace volver.</li><li><b>Menú animado</b> en las pantallas de tu local.</li><li><b>Pedidos en línea, varias sucursales y dominio propio</b> cuando tu negocio lo pida.</li></ul>
+      <p class="quote"><b>No vienen incluidos en el plan.</b> Cada uno se cotiza por separado y solo si lo quieres.</p>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Cómo empezamos">
+    <div class="col">
+      <p class="eyebrow">Cómo empezamos</p>
+      <h2>De la plática a operar <em>en días.</em></h2>
+      <ol class="steps"><li><div><b>Conocemos tu restaurante</b><span>Tu menú, tus mesas y cómo trabaja tu equipo.</span></div></li><li><div><b>Lo hacemos tuyo</b><span>Tu marca, tu menú, tu personal y las etiquetas de tus mesas.</span></div></li><li><div><b>Arrancas acompañado</b><span>Capacitamos a tu equipo y te acompañamos los primeros días.</span></div></li></ol>
+    </div>
+  </section>
+
+  <section class="slide" aria-label="Cierre">
+    <div class="col" style="padding-top:6cqh">
+      <h1>Hagamos <em>el tuyo.</em></h1>
+      <p class="lead">Pruébalo hoy con datos de demostración y platiquemos cómo se vería con tu marca.</p>
+      <a class="cta" href="https://comandabit-demo.comandabit.workers.dev" target="_blank" rel="noopener">Ver la demostración →</a>
+      <p class="credits"><b>Luis Gabriel Manzano Guadarrama</b><br>Comandabit · Sistemas de punto de venta</p>
+    </div>
+  </section>
+
+  <img class="fallback" id="fallback" alt="">
+
+  <div class="top-right">
+    <button class="navbtn" id="fs" aria-label="Pantalla completa" title="Pantalla completa (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <div class="hud">
+    <div class="dots" id="dots" role="tablist" aria-label="Diapositivas"></div>
+    <span class="counter" id="counter"></span>
+    <button class="navbtn" id="prev" aria-label="Diapositiva anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <button class="navbtn" id="next" aria-label="Siguiente diapositiva"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  // ======================================================================
+  // POSES POR DIAPOSITIVA (mismo orden que las <section class="slide">)
+  // Equipos: laptop, a (teléfono 1), b (teléfono 2).
+  // P([x, y, z], [rotX, rotY, rotZ], escala, 'imagen')  ·  null = fuera de escena.
+  // 'imagen' es img/<nombre>.webp. Si no existe, se dibuja una pantalla de muestra.
+  // Teléfono: captura vertical ~9:20 (ej. 1080×2400). Laptop: captura 16:10 (ej. 1600×1000).
+  // ======================================================================
+  const P = (p, r, s, tex) => ({ p, r, s, tex });
+  const SCENES = [
+    /* 0 */ { laptop: null, a: null, b: null },
+    /* 1 */ { laptop: P([2,-0.95,-0.6], [0.32,-0.42,0], 1.62, 'web_inicio'), a: P([3.15,-0.35,1], [0.06,-0.38,0.05], 1.4, 'movil_mesas'), b: null },
+    /* 2 */ { mesa: P([1.35,-1.38,0.4], [0.62,-0.3,0], 0.62), a: P([2.15,-0.05,0.9], [0.05,-0.3,0.04], 0.95, 'movil_cuenta_cliente'), laptop: P([3.25,-0.75,-1], [0.3,-0.55,0], 0.95, 'web_mesas'), b: null, pulse: 'mesa', flow: [[1.6, -1.45, 0.9], [1.75, -0.6, 1.1], [2.15, 0.75, 1.0], [2.8, 0.3, 0.0], [3.15, -0.2, -0.9]] },
+    /* 3 */ { mesa: P([2,-1,-0.4], [0.72,-0.3,0], 0.82), a: P([2.85,0.4,1], [0.04,-0.4,0.05], 0.98, 'bloqueo'), laptop: null, b: null, act: { dev: 'a', on: 'mesa', idle: 'bloqueo', done: 'movil_cuenta_cliente', lift: 0.12, period: 6.5 } },
+    /* 4 */ { mesa: P([2.15,-1.75,-0.9], [0.72,-0.3,0], 0.95), a: P([1.45,0,0.7], [0.04,-0.18,0.04], 1.5, 'movil_cuenta_cliente'), b: P([3.2,0.12,-0.2], [0.04,-0.45,-0.03], 1.5, 'movil_cuenta_cliente_junta'), laptop: null, pulse: 'mesa' },
+    /* 5 */ { laptop: null, a: P([1.35,-0.06,0.6], [0.04,-0.2,0.04], 1.85, 'movil_mesas'), b: P([3.2,0.04,-0.35], [0.04,-0.45,-0.03], 1.85, 'movil_pedido') },
+    /* 6 */ { laptop: P([2.5,-0.85,-1.5], [0.28,-0.45,0], 1.34, 'web_mesas'), a: P([0.95,-0.25,1], [0.05,-0.15,0.04], 1.6, 'movil_activas'), b: null, cycle: { every: 3.2, a: ['movil_activas', 'movil_cobro'] }, flow: [[1.25, 0.9, 1.0], [1.9, 1.35, 0.2], [2.6, 0.9, -1.2]] },
+    /* 7 */ { laptop: P([2.4,-0.6,-1.1], [0.28,-0.4,0], 1.4, 'web_mesa-qr'), mesa: P([1.2,-1.75,1.1], [0.75,-0.25,0], 0.62), a: null, b: null, pulse: 'mesa', cycle: { every: 3.4, laptop: ['web_mesa-qr', 'web_estadisticas', 'web_personal'] }, flow: [[2.0, 0.15, -0.6], [1.55, -0.6, 0.6], [1.45, -1.5, 1.4]] },
+    /* 8 */ { laptop: P([2,-0.95,-0.6], [0.32,-0.42,0], 1.62, 'web_inicio'), a: P([3.15,-0.35,1], [0.06,-0.38,0.05], 1.4, 'movil_cuenta_cliente'), b: null },
+    /* 9 */ { laptop: P([2.5,-0.85,-1.5], [0.28,-0.45,0], 1.34, 'web_estadisticas'), a: P([0.95,-0.25,1], [0.05,-0.15,0.04], 1.6, 'movil_mesas'), b: null, cycle: { every: 3.6, a: ['movil_mesas', 'movil_mesas_oscuro'], laptop: ['web_estadisticas', 'web_estadisticas-oscuro'] } },
+    /* 10 */ { laptop: P([2,-1.1,0.1], [0.3,-0.3,0], 1.58, 'web_estadisticas'), a: null, b: null },
+    /* 11 */ { laptop: P([2.5,-0.85,-1.5], [0.28,-0.45,0], 1.34, 'web_menu'), a: P([0.95,-0.25,1], [0.05,-0.15,0.04], 1.6, 'movil_inicio'), b: null, cycle: { every: 3.4, laptop: ['web_menu', 'web_historial'] } },
+    /* 12 */ { laptop: P([2.45,-1.1,-0.2], [0.3,-0.36,0], 1.5, 'web_estadisticas-oscuro'), a: null, b: null },
+    /* 13 */ { tarjeta: P([1.95,0.55,0.3], [0.12,-0.36,0.06], 1.05), a: P([3.25,-0.5,1], [0.05,-0.45,-0.04], 1.15, 'movil_cuenta_cliente'), laptop: null, b: null, sellos: true },
+    /* 14 */ { laptop: P([2,-0.95,-0.6], [0.32,-0.42,0], 1.62, 'web_personal'), a: P([3.15,-0.35,1], [0.06,-0.38,0.05], 1.4, 'movil_login'), b: null },
+    /* 15 */ { mesa: P([2,-1,-0.4], [0.72,-0.3,0], 0.82), a: P([2.85,0.4,1], [0.04,-0.4,0.05], 0.98, 'bloqueo'), laptop: null, b: null, act: { dev: 'a', on: 'mesa', idle: 'bloqueo', done: 'movil_cuenta_cliente_junta', lift: 0.12, period: 6.5 } },
+  ];
+  const IMG_DIR = 'img/';
+  const IMG_EXT = '.webp';
+
+  const slides = [...document.querySelectorAll('.slide')];
+  const N = slides.length;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const OFF = { p: [2.4, -5.2, 0], r: [0.4, -0.6, 0], s: 0.7 };
+
+  // ---------------------------------------------------------------- Navegación
+  const dots = document.getElementById('dots');
+  slides.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-label', `Ir a ${s.getAttribute('aria-label')}`);
+    b.addEventListener('click', () => go(i)); dots.appendChild(b);
+  });
+  let cur = -1;
+  function go(i) {
+    i = Math.max(0, Math.min(N - 1, i)); if (i === cur) return;
+    cur = i;
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    [...dots.children].forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-selected', k === i); });
+    document.getElementById('counter').textContent = `${i + 1} / ${N}`;
+    try { history.replaceState(null, '', `#diapositiva-${i + 1}`); } catch (e) { /* sin historial */ }
+    if (gl) applyScene(i); else showFallback(i);
+  }
+  document.getElementById('next').onclick = () => go(cur + 1);
+  document.getElementById('prev').onclick = () => go(cur - 1);
+  document.getElementById('fs').onclick = toggleFs;
+  function toggleFs() {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(cur + 1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(cur - 1); }
+    else if (e.key === 'Home') go(0); else if (e.key === 'End') go(N - 1);
+    else if (e.key.toLowerCase() === 'f') toggleFs();
+  });
+  let tx = null;
+  addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', (e) => { if (tx == null) return; const dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 50) go(cur + (dx < 0 ? 1 : -1)); tx = null; });
+  function showFallback(i) { // Sin WebGL: muestra la captura plana del equipo principal.
+    const f = document.getElementById('fallback'); const sc = SCENES[i] || {}; const t = (sc.a || sc.laptop || {}).tex;
+    if (t) { f.src = `${IMG_DIR}${t}${IMG_EXT}`; f.classList.add('show'); } else f.classList.remove('show');
+  }
+
+  // ---------------------------------------------------------------- 3D
+  const canvas = document.getElementById('gl');
+  let gl = null;
+  try { if (window.THREE && (canvas.getContext('webgl2') || canvas.getContext('webgl'))) gl = true; } catch (e) { gl = null; }
+  const startAt = () => { const n = parseInt((location.hash.match(/\d+/) || [1])[0], 10) - 1; return isNaN(n) ? 0 : n; };
+  if (!gl) { document.getElementById('stage').classList.add('nogl'); go(startAt()); return; }
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 100);
+  camera.position.set(0, 0.25, 9); camera.lookAt(0, 0, 0);
+
+  scene.add(new THREE.HemisphereLight(0xfff4e8, 0x0e0d0c, 0.75));
+  const key = new THREE.DirectionalLight(0xffffff, 1.05); key.position.set(-3, 4, 6); scene.add(key);
+  const rim = new THREE.PointLight(new THREE.Color(css('--light-rim') || '#c2185b'), 1.1, 18); rim.position.set(4, 3, -4); scene.add(rim);
+  const fill = new THREE.PointLight(new THREE.Color(css('--light-fill') || '#f2a3b6'), 0.35, 14); fill.position.set(2, -2, 5); scene.add(fill);
+
+  function roundedRect(w, h, r) {
+    const s = new THREE.Shape(); const x = -w / 2, y = -h / 2;
+    s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+    s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+    s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+    return s;
+  }
+  function screenGeo(w, h, r) { // ShapeGeometry con UV de 0 a 1, para que la captura llene la pantalla
+    const g = new THREE.ShapeGeometry(roundedRect(w, h, r), 12);
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, (pos.getX(i) + w / 2) / w, (pos.getY(i) + h / 2) / h);
+    uv.needsUpdate = true; return g;
+  }
+  const bodyMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(css('--device-body') || '#2a1c22'), metalness: 0.65, roughness: 0.32 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0e0e0d, metalness: 0.3, roughness: 0.6 });
+
+  // Texturas: img/<nombre>.webp; si falta, una pantalla de muestra con el nombre.
+  const loader = new THREE.TextureLoader();
+  const texCache = {};
+  function placeholder(name, tall) {
+    const c = document.createElement('canvas'); c.width = tall ? 540 : 1600; c.height = tall ? 1200 : 1000;
+    const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, c.width, c.height);
+    g.addColorStop(0, css('--stage-2') || '#1C1216'); g.addColorStop(1, css('--accent') || '#7E0227');
+    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = 'rgba(255,255,255,.85)'; x.font = `600 ${tall ? 44 : 64}px "IBM Plex Sans", Arial, sans-serif`; x.textAlign = 'center';
+    x.fillText(name, c.width / 2, c.height / 2);
+    x.font = `400 ${tall ? 28 : 36}px "IBM Plex Sans", Arial, sans-serif`; x.fillStyle = 'rgba(255,255,255,.55)';
+    x.fillText(`Falta ${IMG_DIR}${name}${IMG_EXT}`, c.width / 2, c.height / 2 + (tall ? 60 : 80));
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+  }
+  function tex(name) {
+    if (!texCache[name]) {
+      const t = loader.load(`${IMG_DIR}${name}${IMG_EXT}`, undefined, undefined, () => {
+        // No existe la imagen o el navegador la bloqueó (file://): usa la de muestra.
+        const ph = placeholder(name, !/^web|laptop/i.test(name)); texCache[name] = ph;
+        Object.values(devices).forEach((d) => { if (d.screenMat && d.screenMat.map === t) { d.screenMat.map = ph; d.screenMat.needsUpdate = true; } });
+      });
+      t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      texCache[name] = t;
+    }
+    return texCache[name];
+  }
+
+  // Sombra suave (textura radial dibujada en canvas)
+  const sc = document.createElement('canvas'); sc.width = sc.height = 128;
+  const sx = sc.getContext('2d'); const grd = sx.createRadialGradient(64, 64, 4, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(0,0,0,0.55)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); sx.fillStyle = grd; sx.fillRect(0, 0, 128, 128);
+  const shadowTex = new THREE.CanvasTexture(sc);
+
+  function makePhone() {
+    const g = new THREE.Group();
+    const w = 0.82, h = 1.74, d = 0.06, bev = 0.02;
+    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(w, h, 0.12), { depth: d, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 4, curveSegments: 16 }), bodyMat);
+    body.geometry.translate(0, 0, -d / 2); g.add(body);
+    const glass = new THREE.Mesh(screenGeo(w - 0.02, h - 0.02, 0.11), darkMat); glass.position.z = d / 2 + bev + 0.001; g.add(glass);
+    const sw = 0.755, sh = sw / 0.45; // pantalla 9:20
+    const screenMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+    const screen = new THREE.Mesh(screenGeo(sw, sh, 0.085), screenMat); screen.position.z = d / 2 + bev + 0.003; g.add(screen);
+    const cam = new THREE.Mesh(new THREE.CircleGeometry(0.018, 20), new THREE.MeshBasicMaterial({ color: 0x050304 })); cam.position.set(0, sh / 2 - 0.035, d / 2 + bev + 0.004); g.add(cam);
+    const sh2 = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.7), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    sh2.rotation.x = -Math.PI / 2; sh2.position.set(0, -h / 2 - 0.12, 0); g.add(sh2);
+    return { group: g, screenMat, kind: 'phone' };
+  }
+  function makeLaptop() {
+    const g = new THREE.Group();
+    const bw = 2.7, bd = 1.8, bt = 0.05;
+    const base = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(bw, bd, 0.09), { depth: bt, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, curveSegments: 10 }), bodyMat);
+    base.geometry.rotateX(-Math.PI / 2); base.geometry.translate(0, -bt, 0); g.add(base);
+    const deck = new THREE.Mesh(screenGeo(bw - 0.22, 1.0, 0.04), darkMat); deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0.012, -0.22); g.add(deck);
+    const pad = new THREE.Mesh(screenGeo(0.8, 0.46, 0.04), new THREE.MeshStandardMaterial({ color: 0x1d1c1a, metalness: .5, roughness: .4 }));
+    pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.012, 0.56); g.add(pad);
+    const lid = new THREE.Group(); lid.position.set(0, 0.005, -bd / 2 + 0.02); g.add(lid);
+    const lw = 2.7, lh = 1.74;
+    const lidBody = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(lw, lh, 0.09), { depth: 0.035, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 10 }), bodyMat);
+    lidBody.geometry.translate(0, lh / 2, -0.035); lid.add(lidBody);
+    const bezel = new THREE.Mesh(screenGeo(lw - 0.03, lh - 0.03, 0.08), darkMat); bezel.position.set(0, lh / 2, 0.009); lid.add(bezel);
+    const sw = 2.54, sh = sw / 1.6; // pantalla 16:10
+    const screenMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+    const screen = new THREE.Mesh(screenGeo(sw, sh, 0.02), screenMat); screen.position.set(0, lh / 2 + 0.02, 0.011); lid.add(screen);
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.set(0, -bt - 0.02, 0); g.add(shadow);
+    return { group: g, screenMat, lid, kind: 'laptop' };
+  }
+
+  // ======================================================================
+  // EXTRAS COMANDABIT (lo inyecta generar.mjs en la plantilla 3D):
+  // mesa con etiqueta NFC, mostrador con ticket, tele de llamado, monitor de
+  // cocina, impresora de tickets, tarjeta de lealtad y líneas de flujo.
+  // Cada diapositiva puede pedir, además de las poses:
+  //   act:   { dev:'a', on:'mesa', idle:'bloqueo', done:'movil_x', lift, period }  → el celular se acerca y "toca"
+  //   cycle: { every: 3, a: ['tex1','tex2'], laptop: [...] }                       → cambia pantallas en bucle
+  //   flow:  [[x,y,z], ...]                                                         → línea con puntos que viajan
+  //   pulse: 'mesa' · print: true · anuncio: true · sellos: true
+  // ======================================================================
+  const C_SOFT = new THREE.Color(css('--accent-soft'));
+  const C_RIM = new THREE.Color(css('--light-rim'));
+  const F_DISP = '"Archivo", "Arial Narrow", Arial, sans-serif', F_BODY = '"IBM Plex Sans", Arial, sans-serif';
+  const CANVAS_TEX = [];
+  function canvasTex(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    t.redraw = (...a) => { if (a.length) t.args = a; x.clearRect(0, 0, w, h); draw(x, w, h, ...(t.args || [])); t.needsUpdate = true; };
+    t.redraw(); CANVAS_TEX.push(t); return t;
+  }
+  if (document.fonts) document.fonts.ready.then(() => CANVAS_TEX.forEach((t) => t.redraw()));
+  function rr(x, X, Y, W, H, R) { x.beginPath(); x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath(); }
+  function nfcIcon(x, cx, cy, s, color) { // ícono "sin contacto": punto y tres ondas
+    x.save(); x.strokeStyle = color; x.fillStyle = color; x.lineCap = 'round'; x.lineWidth = s * 0.11;
+    x.beginPath(); x.arc(cx - s * 0.42, cy, s * 0.09, 0, Math.PI * 2); x.fill();
+    for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(cx - s * 0.42, cy, s * (0.32 + i * 0.27), -0.75, 0.75); x.stroke(); }
+    x.restore();
+  }
+  function radial(size, stops) { return canvasTex(size, size, (x, w) => { const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, w, w); }); }
+  const GLOW = radial(256, [[0, 'rgba(255,255,255,1)'], [0.25, 'rgba(255,255,255,.45)'], [1, 'rgba(255,255,255,0)']]);
+  const DOT = radial(64, [[0, 'rgba(255,255,255,1)'], [0.5, 'rgba(255,255,255,.8)'], [1, 'rgba(255,255,255,0)']]);
+  const add = (m) => { m.transparent = true; m.depthWrite = false; m.blending = THREE.AdditiveBlending; return m; };
+  const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+
+  // Madera (mesa y mostrador)
+  const WOOD = canvasTex(1024, 1024, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#6a4830'); g.addColorStop(1, '#4e331f'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < 170; i++) {
+      const y0 = rnd() * h, dark = rnd() < 0.55; x.strokeStyle = dark ? `rgba(28,16,8,${0.08 + rnd() * 0.2})` : `rgba(150,108,72,${0.06 + rnd() * 0.14})`;
+      x.lineWidth = 1 + rnd() * 4; x.beginPath();
+      for (let X = 0; X <= w; X += 16) { const Y = y0 + Math.sin(X / 170 + i) * 12 + Math.sin(X / 47 + i * 2) * 3; X ? x.lineTo(X, Y) : x.moveTo(X, Y); }
+      x.stroke();
+    }
+  });
+  const topMat = new THREE.MeshStandardMaterial({ map: WOOD, roughness: 0.48, metalness: 0.05 });
+  const edgeMat = new THREE.MeshStandardMaterial({ color: 0x3b281b, roughness: 0.6 });
+
+  // Pantallas dibujadas: celular bloqueado (antes de tocar la etiqueta) y cámara lista para escanear.
+  texCache.bloqueo = canvasTex(540, 1200, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, w * 0.4, h); g.addColorStop(0, css('--stage-2')); g.addColorStop(1, css('--accent')); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `700 150px ${F_DISP}`; x.fillText('13:45', w / 2, 330);
+    x.font = `500 32px ${F_BODY}`; x.fillStyle = 'rgba(255,255,255,.72)'; x.fillText('viernes, 11 de diciembre', w / 2, 390);
+    x.strokeStyle = css('--accent-soft'); x.lineWidth = 5; x.beginPath(); x.arc(w / 2, 880, 84, 0, Math.PI * 2); x.stroke();
+    nfcIcon(x, w / 2 + 14, 880, 92, css('--accent-soft'));
+    x.fillStyle = '#fff'; x.font = `600 34px ${F_BODY}`; x.fillText('Acerca tu celular', w / 2, 1030);
+    x.fillStyle = 'rgba(255,255,255,.7)'; x.font = `500 28px ${F_BODY}`; x.fillText('a la etiqueta de la mesa', w / 2, 1072);
+  });
+  texCache.escaner = canvasTex(540, 1200, (x, w, h) => {
+    const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1d1f1c'); g.addColorStop(1, '#0c0d0c'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `600 36px ${F_BODY}`; x.fillText('Escanea el código', w / 2, 250);
+    x.fillStyle = 'rgba(255,255,255,.65)'; x.font = `500 28px ${F_BODY}`; x.fillText('QR de tu ticket', w / 2, 292);
+    const s = 330, X = (w - s) / 2, Y = 430, L = 70; x.strokeStyle = css('--accent-soft'); x.lineWidth = 9; x.lineCap = 'round';
+    [[X, Y, 1, 1], [X + s, Y, -1, 1], [X, Y + s, 1, -1], [X + s, Y + s, -1, -1]].forEach(([a, b, dx, dy]) => { x.beginPath(); x.moveTo(a, b + dy * L); x.lineTo(a, b); x.lineTo(a + dx * L, b); x.stroke(); });
+    x.fillStyle = css('--light-rim'); x.globalAlpha = 0.85; x.fillRect(X + 20, Y + s * 0.55, s - 40, 5); x.globalAlpha = 1;
+  });
+
+  // ---------------------------------------------------------------- Mesa con etiqueta NFC y tarjeta QR
+  function makeMesa() {
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 0.1, 72), [edgeMat, topMat, edgeMat]); top.position.y = -0.05; g.add(top);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 2.6, 20), bodyMat); leg.position.y = -1.4; g.add(leg);
+    const tagTex = canvasTex(512, 512, (x, w) => {
+      const gr = x.createLinearGradient(0, 0, w, w); gr.addColorStop(0, css('--stage-2')); gr.addColorStop(1, '#0b0a09');
+      rr(x, 6, 6, w - 12, w - 12, 70); x.fillStyle = gr; x.fill(); x.lineWidth = 8; x.strokeStyle = css('--accent-glow'); x.stroke();
+      nfcIcon(x, w / 2 + 30, 215, 190, css('--accent-soft'));
+      x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `700 44px ${F_DISP}`; x.fillText('ACERCA TU', w / 2, 400); x.fillText('CELULAR', w / 2, 448);
+    });
+    const tag = new THREE.Mesh(screenGeo(0.62, 0.62, 0.07), new THREE.MeshStandardMaterial({ map: tagTex, roughness: 0.3, metalness: 0.1, emissive: C_SOFT, emissiveIntensity: 0 }));
+    tag.rotation.x = -Math.PI / 2; tag.position.set(0.3, 0.006, 0.45); g.add(tag);
+    // tarjeta de pie con QR
+    const qrTex = canvasTex(400, 560, (x, w, h) => {
+      x.fillStyle = '#f7f3ec'; x.fillRect(0, 0, w, h);
+      x.fillStyle = '#2a2622'; x.textAlign = 'center'; x.font = `700 40px ${F_DISP}`; x.fillText('Tu cuenta', w / 2, 66);
+      const n = 25, cs = 10, X0 = (w - n * cs) / 2, Y0 = 96; let s = 11;
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { s = (s * 16807) % 2147483647; if (s % 100 < 47) x.fillRect(X0 + i * cs, Y0 + j * cs, cs, cs); }
+      [[0, 0], [n - 7, 0], [0, n - 7]].forEach(([a, b]) => { x.fillStyle = '#f7f3ec'; x.fillRect(X0 + a * cs - cs, Y0 + b * cs - cs, 9 * cs, 9 * cs); x.fillStyle = '#2a2622'; x.fillRect(X0 + a * cs, Y0 + b * cs, 7 * cs, 7 * cs); x.fillStyle = '#f7f3ec'; x.fillRect(X0 + (a + 1) * cs, Y0 + (b + 1) * cs, 5 * cs, 5 * cs); x.fillStyle = '#2a2622'; x.fillRect(X0 + (a + 2) * cs, Y0 + (b + 2) * cs, 3 * cs, 3 * cs); });
+      nfcIcon(x, 120, 450, 54, css('--accent'));
+      x.fillStyle = '#2a2622'; x.textAlign = 'left'; x.font = `600 25px ${F_BODY}`; x.fillText('Escanea o acerca', 150, 442); x.fillText('tu celular', 150, 474);
+      x.fillStyle = css('--accent'); x.fillRect(0, h - 26, w, 26);
+    });
+    const card = new THREE.Group(); card.position.set(-0.75, 0.4, -0.5); card.rotation.set(-0.16, 0.4, 0);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.78), new THREE.MeshStandardMaterial({ map: qrTex, roughness: 0.5 })); card.add(face);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.82, 0.04), bodyMat); back.position.z = -0.025; card.add(back);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.3), bodyMat); foot.position.set(0, -0.4, -0.05); card.add(foot);
+    g.add(card);
+    const rings = [0, 1, 2].map(() => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.39, 64), add(new THREE.MeshBasicMaterial({ color: C_SOFT, opacity: 0, side: THREE.DoubleSide })));
+      m.rotation.x = -Math.PI / 2; m.position.set(0.3, 0.03, 0.45); g.add(m); return m;
+    });
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), add(new THREE.MeshBasicMaterial({ map: GLOW, color: C_SOFT, opacity: 0 })));
+    glow.rotation.x = -Math.PI / 2; glow.position.set(0.3, 0.02, 0.45); g.add(glow);
+    return { group: g, kind: 'prop', still: true, spot: tag, tag, rings, glow, pulseAt: -99 };
+  }
+
+  // ---------------------------------------------------------------- Mostrador con ticket impreso
+  function makeMostrador() {
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 2.1), [edgeMat, edgeMat, topMat, edgeMat, edgeMat, edgeMat]); top.position.y = -0.07; g.add(top);
+    const front = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.6, 0.1), bodyMat); front.position.set(0, -1.45, 0.92); g.add(front);
+    const t = loader.load(`${IMG_DIR}movil_ticket${IMG_EXT}`); t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const ticket = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 1.64), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+    ticket.rotation.x = -Math.PI / 2; ticket.position.set(0.5, 0.006, -0.05); g.add(ticket);
+    const spot = new THREE.Object3D(); spot.position.set(0.5, 0, -0.05 + 0.45); g.add(spot);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1, 40, 1, true), add(new THREE.MeshBasicMaterial({ color: C_RIM, opacity: 0, side: THREE.DoubleSide })));
+    g.add(beam);
+    return { group: g, kind: 'prop', still: true, spot, beam, pulseAt: -99 };
+  }
+
+  // ---------------------------------------------------------------- Pantallas: tele de llamado y monitor de cocina
+  function frameScreen(g, sw, sh) {
+    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(sw + 0.14, sh + 0.14, 0.06), { depth: 0.08, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2, curveSegments: 8 }), bodyMat);
+    body.geometry.translate(0, 0, -0.08); g.add(body);
+    const bez = new THREE.Mesh(screenGeo(sw + 0.1, sh + 0.1, 0.05), darkMat); bez.position.z = 0.012; g.add(bez);
+    const screenMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+    const screen = new THREE.Mesh(screenGeo(sw, sh, 0.02), screenMat); screen.position.z = 0.015; g.add(screen);
+    return screenMat;
+  }
+  function makeTele() {
+    const g = new THREE.Group(); const sw = 3.2, sh = 2.0;
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(sw * 1.9, sh * 2.1), add(new THREE.MeshBasicMaterial({ map: GLOW, color: C_RIM, opacity: 0.18 })));
+    halo.position.z = -0.3; g.add(halo);
+    const screenMat = frameScreen(g, sw, sh);
+    const mount = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.3), bodyMat); mount.position.z = -0.25; g.add(mount);
+    const waves = [0, 1, 2].map(() => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.37, 40, 1, -0.75, 1.5), add(new THREE.MeshBasicMaterial({ color: C_SOFT, opacity: 0, side: THREE.DoubleSide })));
+      m.position.set(sw / 2 + 0.2, 0.35, 0.05); g.add(m); return m;
+    });
+    return { group: g, screenMat, kind: 'screen', halo, waves };
+  }
+  function makeMonitor() {
+    const g = new THREE.Group(); const sw = 2.8, sh = 1.75;
+    const screenMat = frameScreen(g, sw, sh);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.9, 0.08), bodyMat); neck.position.set(0, -sh / 2 - 0.4, -0.12); g.add(neck);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.05, 48), bodyMat); base.scale.z = 0.6; base.position.set(0, -sh / 2 - 0.86, -0.1); g.add(base);
+    const sh2 = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.4), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    sh2.rotation.x = -Math.PI / 2; sh2.position.set(0, -sh / 2 - 0.9, -0.1); g.add(sh2);
+    return { group: g, screenMat, kind: 'screen' };
+  }
+
+  // ---------------------------------------------------------------- Impresora de tickets
+  function makeImpresora() {
+    const g = new THREE.Group(); const W = 1.2, H = 0.78, D = 1.15;
+    const shell = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(W, D, 0.16), { depth: H, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 3, curveSegments: 10 }),
+      new THREE.MeshStandardMaterial({ color: 0x1c1b19, roughness: 0.42, metalness: 0.35 }));
+    shell.geometry.rotateX(-Math.PI / 2); g.add(shell);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, 0.02, D * 0.55), new THREE.MeshStandardMaterial({ color: 0x2a2826, roughness: 0.35, metalness: 0.4 })); lid.position.set(0, H + 0.045, -0.2); g.add(lid);
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.02, 0.05), new THREE.MeshBasicMaterial({ color: 0x050505 })); slot.position.set(0, H + 0.05, 0.14); g.add(slot);
+    const led = new THREE.Mesh(new THREE.CircleGeometry(0.03, 16), new THREE.MeshBasicMaterial({ color: C_RIM })); led.position.set(0.42, H * 0.6, D / 2 + 0.045); g.add(led);
+    const t = loader.load(`${IMG_DIR}movil_ticket${IMG_EXT}`); t.encoding = THREE.sRGBEncoding; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 1.64).translate(0, 0.82, 0), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, transparent: true, side: THREE.DoubleSide }));
+    paper.position.set(0, H + 0.05, 0.14); paper.rotation.x = -0.1; g.add(paper);
+    const sh2 = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.0), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
+    sh2.rotation.x = -Math.PI / 2; sh2.position.y = -0.03; g.add(sh2);
+    return { group: g, kind: 'prop', still: true, paper, ptex: t, H };
+  }
+
+  // ---------------------------------------------------------------- Tarjeta de lealtad
+  function makeTarjeta() {
+    const g = new THREE.Group(); const w = 2.1, h = 1.32;
+    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedRect(w, h, 0.1), { depth: 0.03, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 10 }), bodyMat);
+    body.geometry.translate(0, 0, -0.03); g.add(body);
+    const face = canvasTex(1000, 628, (x, W, H, n = 7) => {
+      const gr = x.createLinearGradient(0, 0, W, H); gr.addColorStop(0, css('--stage-2')); gr.addColorStop(1, css('--accent')); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+      const sh = x.createLinearGradient(0, 0, W, 0); sh.addColorStop(0.35, 'rgba(255,255,255,0)'); sh.addColorStop(0.5, 'rgba(255,255,255,.07)'); sh.addColorStop(0.65, 'rgba(255,255,255,0)'); x.fillStyle = sh; x.fillRect(0, 0, W, H);
+      x.fillStyle = '#fff'; x.textAlign = 'left'; x.font = `800 54px ${F_DISP}`; x.fillText('Comandabit', 60, 96);
+      x.fillStyle = css('--accent-soft'); x.font = `600 28px ${F_BODY}`; x.fillText('TARJETA DE LEALTAD', 62, 140);
+      nfcIcon(x, W - 90, 86, 70, 'rgba(255,255,255,.8)');
+      for (let i = 0; i < 10; i++) {
+        const cx = 140 + (i % 5) * 180, cy = 262 + Math.floor(i / 5) * 150;
+        x.beginPath(); x.arc(cx, cy, 54, 0, Math.PI * 2);
+        if (i < n) { x.fillStyle = css('--accent-soft'); x.fill(); x.strokeStyle = css('--stage'); x.lineWidth = 11; x.lineCap = 'round'; x.beginPath(); x.moveTo(cx - 22, cy + 2); x.lineTo(cx - 5, cy + 19); x.lineTo(cx + 25, cy - 18); x.stroke(); }
+        else { x.setLineDash([10, 10]); x.lineWidth = 4; x.strokeStyle = 'rgba(255,255,255,.4)'; x.stroke(); x.setLineDash([]); }
+      }
+      x.fillStyle = '#fff'; x.font = `600 34px ${F_BODY}`;
+      x.fillText(n >= 10 ? '¡Tu siguiente pedido va por la casa!' : `${n} de 10 sellos`, 62, 572);
+      x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.7)'; x.font = `500 28px ${F_BODY}`; if (n < 10) x.fillText('Sofía M.', W - 60, 572);
+    });
+    const front = new THREE.Mesh(screenGeo(w - 0.02, h - 0.02, 0.09), new THREE.MeshStandardMaterial({ map: face, roughness: 0.3, metalness: 0.25 }));
+    front.position.z = 0.012; g.add(front);
+    return { group: g, kind: 'prop', face, stamps: -1 };
+  }
+
+  function EXTRA_DEVICES() {
+    const usa = (k) => SCENES.some((s) => s[k]);
+    const out = {};
+    if (usa('mesa')) out.mesa = makeMesa();
+    if (usa('mostrador')) out.mostrador = makeMostrador();
+    if (usa('tele')) out.tele = makeTele();
+    if (usa('monitor')) out.monitor = makeMonitor();
+    if (usa('impresora')) out.impresora = makeImpresora();
+    if (usa('tarjeta')) out.tarjeta = makeTarjeta();
+    return out;
+  }
+
+  // ---------------------------------------------------------------- Flujos (línea punteada con luces que viajan)
+  let flowObj = null;
+  function setFlow(pts) {
+    if (flowObj) { scene.remove(flowObj.g); flowObj = null; }
+    if (!pts) return;
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+    const g = new THREE.Group(); const n = 90; const pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const v = curve.getPointAt(i / (n - 1)); pos.set([v.x, v.y, v.z], i * 3); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const dotsMat = add(new THREE.PointsMaterial({ map: DOT, color: C_SOFT, size: 0.055, opacity: 0 }));
+    g.add(new THREE.Points(geo, dotsMat));
+    const travelers = [0, 1, 2].map(() => { const s = new THREE.Sprite(add(new THREE.SpriteMaterial({ map: GLOW, color: C_SOFT, opacity: 0 }))); s.scale.setScalar(0.36); g.add(s); return s; });
+    scene.add(g); flowObj = { g, curve, dotsMat, travelers };
+  }
+
+  // ---------------------------------------------------------------- Estado por diapositiva y animaciones
+  const SC = { t0: 0, start: 0 };
+  function setMap(d, name) { d.screenMat.map = tex(name); d.screenMat.needsUpdate = true; d.texName = name; }
+  function swapTex(d, name, now) { d.from = { p: d.cur.p.slice(), r: d.cur.r.slice(), s: d.cur.s }; d.t0 = now; d.newTex = name; d.flip = true; d.swapped = false; }
+  function onScene(i, now) {
+    const S = SCENES[i] || {};
+    SC.t0 = now; SC.start = (now + DUR) / 1000;
+    setFlow(S.flow);
+    Object.values(devices).forEach((d) => { d.cycIdx = 0; });
+    if (S.act) S.act.last = -1;
+    if (devices.tarjeta) devices.tarjeta.stamps = -1;
+  }
+  const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+  const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _hp = new THREE.Vector3();
+  function runAct(A, time, lt) {
+    const ph = devices[A.dev], sf = devices[A.on]; if (!ph || !sf) return;
+    const P = A.period || 6.5; const n = Math.floor(lt / P), c = lt - n * P;
+    let k = 0;
+    if (c < 0.6) k = 0; else if (c < 1.8) k = ease((c - 0.6) / 1.2); else if (c < 2.6) k = 1; else if (c < 3.7) k = 1 - ease((c - 2.6) / 1.1);
+    if (c < 0.6 && ph.texName !== A.idle) setMap(ph, A.idle);
+    if (c >= 1.95 && A.last !== n) { A.last = n; setMap(ph, A.done); sf.pulseAt = time; }
+    const shadow = ph.group.children[ph.group.children.length - 1]; shadow.visible = k < 0.05;
+    if (sf.beam) sf.beam.material.opacity = k > 0.92 ? 0.22 + 0.12 * Math.sin(time * 14) : 0;
+    if (k <= 0) return;
+    sf.group.updateMatrixWorld(true);
+    sf.spot.getWorldPosition(_v);
+    sf.group.getWorldQuaternion(_q2); _n.set(0, 1, 0).applyQuaternion(_q2);
+    const lift = (A.lift || 0.1) * sf.group.scale.x;
+    _v.addScaledVector(_n, lift);
+    if (sf.beam) { sf.beam.position.copy(sf.spot.position).add(new THREE.Vector3(0, (A.lift || 0.1) / 2, 0)); sf.beam.scale.set(1, A.lift || 0.1, 1); }
+    _q2.multiply(_qx);
+    _hp.copy(ph.group.position); _q1.copy(ph.group.quaternion);
+    ph.group.position.lerpVectors(_hp, _v, k).addScaledVector(_n, Math.sin(Math.PI * k) * 0.3);
+    ph.group.quaternion.copy(_q1).slerp(_q2, k);
+  }
+  function afterFrame(now, time) {
+    const S = SCENES[cur] || {}; const lt = time - SC.start;
+    // Pulso de la etiqueta NFC: al tocarla, o en bucle si la diapositiva lo pide
+    const m = devices.mesa;
+    if (m) {
+      if (S.pulse === 'mesa' && lt > 0 && time - m.pulseAt > 2.4) m.pulseAt = time;
+      const dt = time - m.pulseAt;
+      m.rings.forEach((r, k) => { const u = (dt - k * 0.2) / 1.2; const on = u > 0 && u < 1; r.material.opacity = on ? (1 - u) * 0.95 : 0; r.scale.setScalar(on ? 1 + u * 3.4 : 1); });
+      m.glow.material.opacity = Math.max(0, 1 - dt / 1.4) * 0.8 + 0.12 + 0.06 * Math.sin(time * 2.4);
+      m.tag.material.emissiveIntensity = Math.max(0, 1 - dt / 1.2) * 0.5;
+    }
+    // Tele: halo y ondas de sonido cuando anuncia un turno
+    const t = devices.tele;
+    if (t) {
+      const anuncia = S.anuncio && /anuncio/.test(t.texName || '');
+      t.waves.forEach((w, k) => { const u = (time * 0.8 + k / 3) % 1; w.material.opacity = anuncia ? (1 - u) * 0.9 : 0; w.scale.setScalar(1 + u * 2.4); });
+      t.halo.material.opacity = 0.16 + (anuncia ? 0.2 + 0.1 * Math.sin(time * 5) : 0);
+    }
+    // Impresora: el ticket sale, se queda y se corta
+    const p = devices.impresora;
+    if (p) {
+      let f = 1, up = 0, op = 1;
+      if (S.print && lt > -0.3) { const c = Math.max(0, lt) % 6.6; if (c < 2.6) f = Math.max(0.02, Math.floor((c / 2.6) * 30) / 30); else if (c > 5.7) { const u = (c - 5.7) / 0.9; up = u * 0.7; op = 1 - u; } }
+      p.paper.scale.y = f; p.ptex.repeat.set(1, f); p.ptex.offset.set(0, 1 - f);
+      p.paper.position.y = p.H + 0.05 + up; p.paper.material.opacity = op;
+    }
+    // Tarjeta de lealtad: se van sumando sellos
+    const tj = devices.tarjeta;
+    if (tj && S.sellos && lt > 0) { const n = Math.min(10, 3 + Math.floor(lt / 0.8) % 11); if (n !== tj.stamps) { tj.stamps = n; tj.face.redraw(n); } }
+    // Pantallas que cambian solas
+    if (S.cycle && lt > 0) {
+      for (const [k, list] of Object.entries(S.cycle)) {
+        if (!Array.isArray(list) || !devices[k]) continue;
+        const idx = Math.floor(lt / (S.cycle.every || 3)) % list.length; const d = devices[k];
+        if (idx !== d.cycIdx) { d.cycIdx = idx; if (list[idx] !== d.texName) swapTex(d, list[idx], now); }
+      }
+    }
+    if (S.act && lt > 0) runAct(S.act, time, lt);
+    // Flujo
+    if (flowObj) {
+      const fade = Math.max(0, Math.min(1, (now - SC.t0 - DUR * 0.7) / 600));
+      flowObj.dotsMat.opacity = 0.5 * fade;
+      flowObj.travelers.forEach((s, k) => { const u = (time * 0.24 + k / 3) % 1; s.position.copy(flowObj.curve.getPointAt(u)); s.material.opacity = fade * Math.sin(Math.PI * u); });
+    }
+  }
+
+  const devices = Object.assign({ laptop: makeLaptop(), a: makePhone(), b: makePhone() }, EXTRA_DEVICES());
+  SCENES.forEach((s) => { Object.keys(devices).forEach((k) => s[k] && s[k].tex && tex(s[k].tex)); if (s.cycle) Object.values(s.cycle).forEach((l) => Array.isArray(l) && l.forEach(tex)); if (s.act) tex(s.act.done); });
+  const OPEN = -0.2, CLOSED = 1.2;
+  Object.values(devices).forEach((d, i) => {
+    scene.add(d.group); d.phase = i * 1.7;
+    d.from = d.to = { ...OFF, tex: null }; d.cur = { p: OFF.p.slice(), r: OFF.r.slice(), s: OFF.s }; d.texName = null;
+    d.group.position.set(...OFF.p); d.group.scale.setScalar(OFF.s);
+    if (d.lid) d.lid.rotation.x = OPEN;
+  });
+
+  const DUR = reduce ? 1 : 1150;
+  function applyScene(i) {
+    const s = SCENES[i] || {};
+    for (const k of Object.keys(devices)) {
+      const d = devices[k]; const target = s[k] || { ...OFF, tex: d.texName };
+      d.from = { p: d.cur.p.slice(), r: d.cur.r.slice(), s: d.cur.s };
+      d.to = target; d.t0 = performance.now();
+      d.newTex = target.tex && target.tex !== d.texName ? target.tex : null; d.swapped = false;
+      // Si ya estaba visible y cambia de pantalla: gira (teléfono) o cierra y abre la tapa (laptop).
+      d.flip = !!(d.newTex && d.texName && s[k] && d.cur.p[1] > -4);
+      if (d.newTex && !d.flip) { d.screenMat.map = tex(d.newTex); d.screenMat.needsUpdate = true; d.texName = d.newTex; d.newTex = null; }
+    }
+    onScene(i, performance.now());
+  }
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  let mx = 0, my = 0;
+  addEventListener('pointermove', (e) => { mx = (e.clientX / innerWidth - 0.5); my = (e.clientY / innerHeight - 0.5); });
+  function resize() { const r = canvas.getBoundingClientRect(); renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false); }
+  addEventListener('resize', resize); resize();
+
+  function frame(now) {
+    const time = now / 1000;
+    for (const d of Object.values(devices)) {
+      const t = d.t0 ? Math.min(1, (now - d.t0) / DUR) : 1; const e = ease(t);
+      for (let j = 0; j < 3; j++) { d.cur.p[j] = lerp(d.from.p[j], d.to.p[j], e); d.cur.r[j] = lerp(d.from.r[j], d.to.r[j], e); }
+      d.cur.s = lerp(d.from.s, d.to.s, e);
+      let extraY = 0, lidAngle = OPEN; const arc = Math.sin(Math.PI * e) * 0.18;
+      if (d.flip) {
+        if (d.kind === 'phone') extraY = Math.PI * 2 * e; else if (d.lid) lidAngle = lerp(OPEN, CLOSED, Math.sin(Math.PI * e)); else if (d.screenMat) d.screenMat.color.setScalar(1 - 0.92 * Math.sin(Math.PI * e));
+        if (!d.swapped && e >= 0.5) { d.screenMat.map = tex(d.newTex); d.screenMat.needsUpdate = true; d.texName = d.newTex; d.swapped = true; }
+      }
+      const bob = reduce || d.still ? 0 : Math.sin(time * 0.9 + d.phase) * 0.035;
+      const sway = reduce || d.still ? 0 : Math.sin(time * 0.6 + d.phase) * 0.035;
+      d.group.position.set(d.cur.p[0], d.cur.p[1] + bob + (d.flip ? arc : 0), d.cur.p[2]);
+      d.group.rotation.set(d.cur.r[0], d.cur.r[1] + sway + extraY, d.cur.r[2]);
+      d.group.scale.setScalar(Math.max(0.0001, d.cur.s));
+      if (d.lid) d.lid.rotation.x = lidAngle;
+    }
+    camera.position.x = lerp(camera.position.x, mx * 0.35, 0.05);
+    camera.position.y = lerp(camera.position.y, 0.25 - my * 0.25, 0.05);
+    camera.lookAt(0, 0, 0);
+    afterFrame(now, time);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  go(startAt());
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
