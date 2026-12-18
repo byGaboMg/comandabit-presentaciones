@@ -403,6 +403,48 @@ const BARRA = {
   ],
 };
 
+// ---------------------------------------------------------------- celular vertical
+// Se agrega después de convertir cqw/cqh, así que aquí cqw/cqh son las del celular.
+const VERTICAL = '(max-aspect-ratio: 4/5)';
+const CSS_VERTICAL = `
+/* --- celular vertical: equipos arriba, texto abajo --- */
+@media ${VERTICAL} {
+  body { place-items: stretch; }
+  #stage { width: 100vw; height: 100dvh; aspect-ratio: auto; max-width: none; --u: 2.25cqw; --v: .8cqh;
+    background:
+      radial-gradient(90% 40% at 55% 22%, color-mix(in srgb, var(--accent-glow) 32%, transparent), transparent 70%),
+      linear-gradient(170deg, var(--stage-2), var(--stage) 60%); }
+  #stage::after { background-size: 12cqw 12cqw; mask-image: linear-gradient(to bottom, rgba(0,0,0,.8), transparent 42%); }
+  canvas#gl { height: 43%; bottom: auto; }
+  .slide { padding: 43cqh 6cqw 13cqh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    transform: translateY(2cqh); }
+  .slide::-webkit-scrollbar { display: none; }
+  .slide.active { transform: none; }
+  .slide.intro { padding: 0 6cqw; overflow: hidden; }
+  .intro .lockup { flex-direction: column; gap: 3cqh; }
+  .intro .lockup .logo { height: 13cqh; }
+  .wordmark { font-size: 15cqw; }
+  .intro .eyebrow { font-size: 3.6cqw; letter-spacing: .2em; line-height: 1.5; }
+  .intro .hint { font-size: 0; bottom: 14cqh; }
+  .intro .hint::after { content: "Desliza o toca › para comenzar"; font-size: 3.2cqw; }
+  .trio span, .credits, .chip, .big-number p, .ruta li { font-size: 3.4cqw; }
+  .col { width: 100%; gap: 2cqh; }
+  .lead { max-width: none; }
+  .hud { padding: 3cqh 5cqw calc(2.2cqh + env(safe-area-inset-bottom)); gap: 3cqw;
+    background: linear-gradient(to top, var(--stage) 55%, transparent); }
+  .dots { visibility: hidden; }
+  .counter { font-size: 3.4cqw; }
+  .navbtn { width: 11cqw; height: 11cqw; }
+  .top-right { top: 1.6cqh; right: 4cqw; }
+  .fallback { right: 50%; transform: translateX(50%); top: 3cqh; height: 37cqh; border-width: 1.5cqw; }
+}
+/* teléfonos más chaparros (p. ej. 375×667): menos espacio a los equipos, más al texto */
+@media ${VERTICAL} and (min-aspect-ratio: 1/2) {
+  canvas#gl { height: 37%; }
+  .slide { padding-top: 37cqh; }
+  .fallback { height: 32cqh; }
+}`;
+
 // ---------------------------------------------------------------- ensamblado
 function construir(p) {
   if (p.slides.length !== p.scenes.length) throw new Error(`${p.carpeta}: ${p.slides.length} diapositivas y ${p.scenes.length} escenas`);
@@ -436,6 +478,28 @@ function construir(p) {
   cambiar('const bob = reduce ? 0', 'const bob = reduce || d.still ? 0');
   cambiar('const sway = reduce ? 0', 'const sway = reduce || d.still ? 0');
   cambiar('    renderer.render(scene, camera);', '    afterFrame(now, time);\n    renderer.render(scene, camera);');
+
+  // ---- Celular vertical: equipos 3D arriba, texto abajo con letra legible.
+  // Todas las medidas cqw/cqh pasan a var(--u)/var(--v); en horizontal valen 1cqw/1cqh (idéntico a antes)
+  // y en vertical se agrandan para que el texto se lea en un teléfono.
+  const eIni = h.indexOf('<style>'), eFin = h.indexOf('</style>');
+  h = h.slice(0, eIni) + h.slice(eIni, eFin).replace(/(\d*\.?\d+)cq([wh])/g, (_, n, e) => `calc(${n} * var(--${e === 'w' ? 'u' : 'v'}))`) + CSS_VERTICAL + h.slice(eFin);
+  cambiar('  container-type: size; overflow: hidden;', '  container-type: size; overflow: hidden; --u: 1cqw; --v: 1cqh;');
+  cambiar("  camera.position.set(0, 0.25, 9); camera.lookAt(0, 0, 0);",
+    "  const vista = { x: 0, y: 0.25, z: 9, tx: 0, ty: 0 };\n  camera.position.set(0, 0.25, 9); camera.lookAt(0, 0, 0);");
+  cambiar("  function resize() { const r = canvas.getBoundingClientRect(); renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false); }",
+    `  function resize() {
+    const r = canvas.getBoundingClientRect(); const w = Math.max(1, r.width), hh = Math.max(1, r.height);
+    renderer.setSize(w, hh, false); camera.aspect = w / hh; camera.updateProjectionMatrix();
+    if (matchMedia('${VERTICAL}').matches) {
+      // Encuadra la mitad derecha de la escena (donde viven los equipos) en el panel de arriba.
+      const ancho = 2.55, alto = 2.35, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      Object.assign(vista, { tx: 2.25, ty: -0.4, x: 2.25, y: -0.15, z: Math.max(ancho / (t * camera.aspect), alto / t) });
+    } else Object.assign(vista, { x: 0, y: 0.25, z: 9, tx: 0, ty: 0 });
+    camera.position.z = vista.z;
+  }`);
+  cambiar('    camera.position.x = lerp(camera.position.x, mx * 0.35, 0.05);\n    camera.position.y = lerp(camera.position.y, 0.25 - my * 0.25, 0.05);\n    camera.lookAt(0, 0, 0);',
+    '    camera.position.x = lerp(camera.position.x, vista.x + mx * 0.35, 0.05);\n    camera.position.y = lerp(camera.position.y, vista.y - my * 0.25, 0.05);\n    camera.lookAt(vista.tx, vista.ty, 0);');
 
   const ini = h.indexOf('  <!-- 0 Logo -->');
   const fin = h.indexOf('  <img class="fallback"');
